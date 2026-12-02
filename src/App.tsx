@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { BrowserRouter, HashRouter, Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
-import { ArrowUp, Link2, Loader2, MessagesSquare, Play, Settings, Sparkles, User } from "lucide-react";
+import { ArrowUp, Link2, Loader2, MessagesSquare, Play, Server, Settings, Sparkles, User } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import * as api from "@/lib/api";
@@ -11,6 +11,7 @@ import CreditStatsPage from "@/pages/CreditStatsPage";
 import TokenStatsPage from "@/pages/TokenStatsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import { StatusDot, AppIconMark } from "@/components/product-marks";
+import { ConnectScreen } from "@/components/connect-screen";
 import { CompanionDemoDialog } from "@/components/companion-demo-dialog";
 import { UpdateInstallDialog } from "@/components/update-install-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +28,7 @@ import { useCreditAutoRefresh } from "@/lib/use-credit-auto-refresh";
 import { useRotateDeferredNotice } from "@/lib/use-rotate-deferred-notice";
 import { useUpdateState } from "@/lib/use-update-state";
 import { useWorkbuddyStatusRefresh } from "@/lib/use-workbuddy-status-refresh";
+import { MOBILE_MODE } from "@/lib/server-config";
 import { useAccountsStore } from "@/stores/accounts";
 
 /**
@@ -223,6 +225,7 @@ function Layout() {
   const hasUnifiedTitleBar =
     api.isDesktop() && typeof navigator !== "undefined" && navigator.userAgent.includes("Macintosh");
   const sessionsNavEnabled = useSessionsNavEnabled();
+  const [serverOpen, setServerOpen] = useState(false);
   useCreditAutoRefresh();
   useWorkbuddyStatusRefresh();
   useRotateDeferredNotice();
@@ -322,6 +325,16 @@ function Layout() {
             <Settings className="size-4" />
             设置
           </NavLink>
+          {MOBILE_MODE ? (
+            <button
+              type="button"
+              onClick={() => setServerOpen(true)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
+            >
+              <Server className="size-4" />
+              服务器
+            </button>
+          ) : null}
         </nav>
         {api.isWebui() && !demoModeEnabled ? null : <UpdateCenter running={running} />}
       </aside>
@@ -333,6 +346,9 @@ function Layout() {
       >
         <Outlet />
       </main>
+      {MOBILE_MODE && serverOpen ? (
+        <ConnectScreen overlay onCancel={() => setServerOpen(false)} />
+      ) : null}
     </div>
   );
 }

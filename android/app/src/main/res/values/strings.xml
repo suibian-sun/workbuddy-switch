@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WorkBuddy Switch</string>
+    <string name="title_activity_main">WorkBuddy Switch</string>
+    <string name="package_name">cn.workbuddy.switcher</string>
+    <string name="custom_url_scheme">cn.workbuddy.switcher</string>
+</resources>

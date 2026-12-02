@@ -2,7 +2,8 @@
 //!
 //! ```bash
 //! workbuddy-switch              # 启动本地服务 + 打开浏览器 webui
-//! workbuddy-switch serve        # 只起服务不开浏览器（--port / --no-open）
+//! workbuddy-switch serve        # 只起服务不开浏览器（--port / --no-open / --host）
+//! workbuddy-switch serve --host 0.0.0.0   # 开放到局域网，供 Android App 连接
 //! workbuddy-switch status       # 终端输出当前账号
 //! workbuddy-switch version      # 版本号
 //! ```
@@ -139,6 +140,14 @@ async fn main() {
     }
 }
 
+/// 局域网 IP：UDP connect 只做路由选择，不实际发包，离线也能得到本机出口地址。
+/// 用于打印手机端可填写的地址。
+fn lan_ip() -> Option<std::net::IpAddr> {
+    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    socket.connect("8.8.8.8:80").ok()?;
+    socket.local_addr().ok().map(|a| a.ip())
+}
+
 async fn serve(args: &[String]) {
     let mut port = default_port();
     if let Some(i) = args.iter().position(|a| a == "--port") {
@@ -147,8 +156,21 @@ async fn serve(args: &[String]) {
         }
     }
 
+    // 默认只监听回环。服务本身没有鉴权，任何能连上该端口的设备都可以读取账号、
+    // 读取凭据、触发切换；因此只有显式 `--host 0.0.0.0` 才开放到局域网，
+    // 供手机端（Android App）连接。
+    let mut host = String::from("127.0.0.1");
+    if let Some(i) = args.iter().position(|a| a == "--host") {
+        if let Some(value) = args.get(i + 1) {
+            if !value.starts_with('-') {
+                host = value.clone();
+            }
+        }
+    }
+    let exposed = host != "127.0.0.1" && host != "localhost" && host != "::1";
+
     let app = api::router();
-    let addr = format!("127.0.0.1:{port}");
+    let addr = format!("{host}:{port}");
     let listener = match tokio::net::TcpListener::bind(&addr).await {
         Ok(l) => l,
         Err(e) => {
@@ -157,13 +179,20 @@ async fn serve(args: &[String]) {
         }
     };
 
+    let local_addr = format!("127.0.0.1:{port}");
     println!("workbuddy-switch v{}", update::APP_VERSION);
-    println!("webui: http://{addr}");
+    println!("webui: http://{local_addr}");
+    if exposed {
+        if let Some(ip) = lan_ip() {
+            println!("手机端: http://{ip}:{port}  （Android App 首页填写这个地址）");
+        }
+        println!("注意: 服务无鉴权，局域网内任何设备都能读取或操作账号，请在可信网络下使用。");
+    }
     println!("按 Ctrl+C 停止服务。");
 
     let no_open = args.iter().any(|a| a == "--no-open");
     if !no_open {
-        open_browser(&addr);
+        open_browser(&local_addr);
     }
 
     spawn_background_loops();

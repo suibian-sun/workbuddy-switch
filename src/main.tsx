@@ -4,8 +4,10 @@ import "@fontsource-variable/bricolage-grotesque";
 import App from "./App";
 import "./index.css";
 import { AppErrorBoundary } from "./components/app-error-boundary";
+import { ConnectScreen } from "./components/connect-screen";
 import { installGlobalErrorHandlers } from "./lib/error-report";
 import { installNotificationArchive } from "./lib/notify";
+import { MOBILE_MODE, getServerBase } from "./lib/server-config";
 import { applyTheme, getThemePreference, watchSystemTheme } from "./lib/theme";
 
 applyTheme(getThemePreference());
@@ -21,7 +23,7 @@ installGlobalErrorHandlers();
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <AppErrorBoundary>
-      <App />
+      {MOBILE_MODE && !getServerBase() ? <ConnectScreen /> : <App />}
     </AppErrorBoundary>
   </React.StrictMode>,
 );

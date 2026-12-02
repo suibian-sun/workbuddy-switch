@@ -75,7 +75,7 @@ describe("webui httpCall URL 构造", () => {
 
     await expect(getStatus()).rejects.toHaveProperty(
       "message",
-      `无法连接 workbuddy-switch 服务（${PAGE_ORIGIN}），请先运行 \`workbuddy-switch\``,
+      `无法连接 workbuddy-switch 服务（${PAGE_ORIGIN}），请确认电脑上的服务仍在运行，且手机与电脑在同一网络`,
     );
   });
 

@@ -175,3 +175,71 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ---------------------------------------------------------------------------
+   手机端（Android APK，视口 ≤ 768px）：侧栏改成底部标签栏。
+
+   手机没有横向空间摆 220px 侧栏，导航移到底部更接近原生习惯，也避免页面内容被
+   挤成窄条。这些规则刻意不放进 @layer——未分层样式优先于 Tailwind 的分层工具类，
+   才能覆盖 aside 上的 w-[220px] / flex-col 这类固定布局。
+--------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  #root > div.flex.h-screen {
+    flex-direction: column;
+  }
+  #root > div.flex.h-screen > aside {
+    order: 2;
+    width: 100%;
+    flex: 0 0 auto;
+    border-right: 0;
+    border-top: 1px solid var(--sidebar-border);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  /* 底栏没有位置放品牌区与更新入口 */
+  #root > div.flex.h-screen > aside > div:first-child,
+  #root > div.flex.h-screen > aside > div:last-child:not(:first-child) {
+    display: none;
+  }
+  #root > div.flex.h-screen > aside > nav {
+    flex-direction: row;
+    gap: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  #root > div.flex.h-screen > aside > nav::-webkit-scrollbar {
+    display: none;
+  }
+  #root > div.flex.h-screen > aside > nav > a,
+  #root > div.flex.h-screen > aside > nav > button {
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 10px;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #root > div.flex.h-screen > aside > nav > a svg,
+  #root > div.flex.h-screen > aside > nav > button svg {
+    width: 18px;
+    height: 18px;
+  }
+  #root > div.flex.h-screen > main {
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* 移动端输入框保持 16px：低于该值 Chrome 会在聚焦时自动放大页面 */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}

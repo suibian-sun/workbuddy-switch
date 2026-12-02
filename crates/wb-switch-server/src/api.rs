@@ -1,7 +1,8 @@
 //! HTTP API 层：把 wb-switch-core 暴露为本地 REST 接口，供 webui（浏览器）调用。
 //!
-//! 路由设计对应 Python 版 server.py 与桌面端 commands.rs。仅绑定 127.0.0.1，
-//! token 不出本机。
+//! 路由设计对应 Python 版 server.py 与桌面端 commands.rs。默认仅绑定 127.0.0.1，
+//! token 不出本机；显式 `--host 0.0.0.0` 时才会开放到局域网（供手机端连接），
+//! 此时服务无鉴权，需自行确保网络可信。
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -16,6 +17,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use rust_embed::RustEmbed;
 use serde_json::{json, Value};
+use tower_http::cors::{Any, CorsLayer};
 
 use wb_switch_core::modules::{
     account, auth_file, checkin, codebuddy_cli, codebuddy_cn_ide, codebuddy_ide,
@@ -224,6 +226,22 @@ pub fn router() -> Router {
             get(api_update_config).post(api_save_update_config),
         )
         .fallback(static_handler)
+        .layer(cors_layer())
+}
+
+/// 跨域放行：Android App 的 WebView 以 `https://localhost` 作为来源，调用局域网内
+/// 桌面服务属于跨域请求。这里只放行本机 WebView 的几个固定来源——普通网页的
+/// Origin 不会命中白名单，浏览器侧仍会被拦下，不会额外扩大暴露面。
+fn cors_layer() -> CorsLayer {
+    use axum::http::HeaderValue;
+    CorsLayer::new()
+        .allow_origin(tower_http::cors::AllowOrigin::list(vec![
+            HeaderValue::from_static("https://localhost"),
+            HeaderValue::from_static("http://localhost"),
+            HeaderValue::from_static("capacitor://localhost"),
+        ]))
+        .allow_methods(Any)
+        .allow_headers(Any)
 }
 
 fn json_ok(v: Value) -> Response {

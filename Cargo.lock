@@ -5648,6 +5648,7 @@ dependencies = [
  "rust-embed",
  "serde_json",
  "tokio",
+ "tower-http",
  "wb-switch-core",
 ]
 

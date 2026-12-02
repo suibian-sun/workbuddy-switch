@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+
+import { getServerBase } from "./server-config";
 import type {
   AccountMeta,
   AccountRecord,
@@ -227,20 +229,22 @@ async function httpCall<T>(cmd: string, args?: Record<string, unknown>): Promise
   try {
     // 相对路径以页面自身来源为基准（服务端口 / SSH 转发端口 / localhost 与
     // 127.0.0.1 混用都自动跟随），不能写死 127.0.0.1:57890。
-    const url =
-      route.method === "GET"
-        ? `${route.path}${queryString(args)}`
-        : route.path;
+    // 移动端（APK）页面来自本地打包资源，同源相对路径指向 WebView 自己，必须
+    // 显式拼上用户在首页填写的桌面服务地址。
+    const base = getServerBase();
+    const url = `${base}${
+      route.method === "GET" ? `${route.path}${queryString(args)}` : route.path
+    }`;
     res = await fetch(url, {
       method: route.method,
       headers: { "Content-Type": "application/json" },
       body: route.method === "POST" ? JSON.stringify(args ?? {}) : undefined,
     });
   } catch {
-    const origin = currentOrigin();
+    const origin = getServerBase() || currentOrigin();
     throw new Error(
       origin
-        ? `无法连接 workbuddy-switch 服务（${origin}），请先运行 \`workbuddy-switch\``
+        ? `无法连接 workbuddy-switch 服务（${origin}），请确认电脑上的服务仍在运行，且手机与电脑在同一网络`
         : `无法连接 workbuddy-switch 服务，请先运行 \`workbuddy-switch\``,
     );
   }

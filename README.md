@@ -135,6 +135,20 @@ Token 统计页按来源展示 Token 总览与趋势、构成占比、活跃热�
 2. 优先在 **App 管理** 里打开 workbuddy-switch 开关；若没有，则去 **完全磁盘访问** 把 workbuddy-switch 拖进带箭头的框
 3. 授权后重启本应用生效；设置页「权限检测」可随时验证
 
+## Android 客户端
+
+手机上没有 WorkBuddy 客户端，也没有可写的认证文件与会话库，因此安卓版做成「桌面服务的移动控制台」：
+账号、会话、切换仍然在电脑上执行，手机通过局域网调用同一套 `/api/*`。
+
+```bash
+npm install
+npm run build:mobile && npx cap sync android
+cd android && ./gradlew assembleDebug   # 产物 app/build/outputs/apk/debug/app-debug.apk
+```
+
+电脑端开放局域网：`workbuddy-switch serve --host 0.0.0.0`，App 首页填写它打印的地址即可。
+构建细节、安全边界与限制见 [docs/ANDROID.md](./docs/ANDROID.md)。
+
 ## npm / webui 版本
 
 ```bash
